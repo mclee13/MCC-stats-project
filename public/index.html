@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>MCC Stats</title>
+		<script>
+		// The page's URLs are relative, so its address must end with a slash; without one,
+		// the browser would look for styles.css and app.js one level up.
+		if (!location.pathname.endsWith("/")) {
+			location.replace(location.pathname + "/" + location.search + location.hash);
+		}
+		</script>
+		<!-- relative paths only: this page may be served under a path prefix -->
+		<script src="app.js" defer></script>
+		<link rel="stylesheet" href="styles.css">
+	</head>
+	<body>
+		<header>
+			<h1>MCC Stats Repository</h1>
+		</header>
+
+		<main>
+			<section class="controls">
+				<div class="main-searches" role="group" aria-label="Main Searches">
+					<div class="event-search">
+						<label for="event-field">Search Events</label>
+						<input type="text" id="event-field" placeholder="event" aria-label="Search Events" required/>
+					</div>
+					<button id="event" type="button" aria-label="Event Search">Search</button>
+					<div class="player-search">
+						<label for="player-field">Search Players</label>
+						<input type="text" id="player-field" placeholder="player" aria-label="Search Players" required/>
+					</div>
+					<button id="player" type="button" aria-label="Player Search">Search</button>
+					<div class="filters" role="group" aria-label="Filters">
+						<h3>Filters</h3>
+						<div class="from field">
+							<label for="from">After:</label>
+							<input type="text" id="from" placeholder="YYYY-MM-DD" aria-label="From Date"/>
+						</div>
+						<div class="to field">
+							<label for="to">Before:</label>
+							<input type="text" id="to" placeholder="YYYY-MM-DD" aria-label="To Date"/>
+						</div>
+						<div class="exclude field">
+							<label for="from">Exclude (use abbreviations):</label>
+							<input type="text" id="exclude" placeholder="Event 1, Event 2, etc." aria-label="Excluded Events"/>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="table-display">
+				<table id="table"></table>
+			</section>
+
+			<section class="event-maker">
+				<h3>Make Event</h3>
+				<div class="event name">
+					<label for="make-event-name">Name:</label>
+					<input type="text" id="make-event-name" placeholder="" aria-label="Event Name"/>
+				</div>
+				<div class="event abbreviation">
+					<label for="make-event-abbrev">Abbreviation:</label>
+					<input type="text" id="make-event-abbrev" placeholder="" aria-label="Event Abbreviation"/>
+				</div>
+				<div class="event date">
+					<label for="make-event-date">Date:</label>
+					<input type="text" id="make-event-date" placeholder="YYYY-MM-DD" aria-label="Event Date"/>
+				</div>
+				<button id="make-event-button" type="button" aria-label="Make Event">Make Event</button>
+			</section>
+
+			<section class="event-inputter">
+				<h3>Input Stats</h3>
+				<section class="event-inputter-buttons">
+					<button id="input-stats-add-row-button" type="button" aria-label="Add Event Input Row">Add Row</button>
+					<button id="input-stats-paste-button" type="button" aria-label="Paste Event Stats">Paste from Clipboard</button>
+					<button id="input-stats-button" type="button" aria-label="Make Event">Submit Stats</button>
+				</section>
+
+				<div id="input-stats-fields">
+ 					<div id="event-row">
+    					<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+						<input type="text" id="event-input-cell" class ="eic" placeholder="" aria-label="Event Input Cell"/>
+					</div>
+  				</div>
+			</section>
+
+			<section class="player-inputter">
+				<h3>Input Players</h3>
+				<section class="player-inputter-buttons">
+					<button id="input-players-add-row-button" type="button" aria-label="Add Player Input Row">Add Row</button>
+					<button id="input-players-paste-button" type="button" aria-label="Paste Players">Paste from Clipboard</button>
+					<button id="input-players-button" type="button" aria-label="Make Player">Submit Players</button>
+				</section>
+
+				<div id="input-players-fields">
+ 					<div id="player-row">
+    					<input type="text" id="player-input-cell" class ="pic" placeholder="" aria-label="Player Input Cell"/>
+						<input type="text" id="player-input-cell" class ="pic" placeholder="" aria-label="Player Input Cell"/>
+					</div>
+  				</div>
+			</section>
+			
+			<section class="player-name-changer">
+				<h3>Change Player Name</h3>
+				<div class="old name">
+					<label for="change-name-old">Old Name:</label>
+					<input type="text" id="change-name-old" placeholder="" aria-label="Old Name" required/>
+				</div>
+				<div class="new name">
+					<label for="change-name-new">New Name:</label>
+					<input type="text" id="change-name-new" placeholder="" aria-label="New Name" required/>
+				</div>
+				<button id="change-name-button" type="button" aria-label="Change Name">Submit Name Change</button>
+			</section>
+		</main>
+	</body>
+</html>

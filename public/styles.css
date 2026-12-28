@@ -1,0 +1,24 @@
+body {
+	font-family: system-ui, sans-serif;
+	max-width: 900px;
+	margin: 1rem auto;
+	padding: 0 1rem;
+}
+
+  .input-stats-fields {
+    display: flex;
+    flex-direction: column; /* Stacks variable number of rows vertically */
+    gap: 8px; /* Space between rows */
+  }
+
+  .event-row {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(0, 1fr)); /* Forces 18 equal columns */
+    gap: 4px; /* Space between the 18 horizontal items */
+  }
+
+  .event-input-cell {
+    background: #e2e8f0;
+    text-align: center;
+    padding: 8px 0;
+  }
