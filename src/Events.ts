@@ -54,17 +54,26 @@ export class EventList {
 			name: name,
 			abbrev: abbrev,
 			date: date,
-			games: [],
-			teams: [],
 			players: [],
+			scores: {
+				teams: {
+					games: [],
+					totals: [],
+					metric: { name: "Multiplied", scores: [] },
+				},
+				indiv: {
+					games: [],
+					totals: [],
+				},
+			},
 			dodgebolt: [],
+			tags: [],
 		});
 		return "added " + name + " (abbrev: " + abbrev + ") to list of events";
 	}
 
 	public prepareEvent(
 		abbrev: string,
-		teams: string[],
 		players: { team: string; ign: string }[],
 		playerList: Player[],
 	): string {
@@ -73,7 +82,6 @@ export class EventList {
 			throw new Error("event abbreviation not found");
 		}
 		const namedPlayers = [];
-		const namedTeams = [];
 		for (const first of players) {
 			for (const second of players) {
 				if (first.ign === second.ign && players.indexOf(first) !== players.indexOf(second)) {
@@ -84,14 +92,10 @@ export class EventList {
 			if (poi === undefined) {
 				throw new Error("one or more IGNs not in player database");
 			}
-			namedPlayers.push({ name: poi.name, ign: first.ign, team: first.team, scores: [] });
-		}
-		for (const first of teams) {
-			namedTeams.push({ name: first, unmult: [], mult: [] });
+			namedPlayers.push({ name: poi.name, ign: first.ign, team: first.team });
 		}
 		target.players = namedPlayers;
-		target.teams = namedTeams;
-		return `added ${target.teams.length} teams and ${namedPlayers.length} players to the event`;
+		return `added ${namedPlayers.length} players to the event`;
 	}
 
 	public subIn(abbrev: string, sub: { team: string; ign: string }, playerList: Player[], dropped?: string): string {
@@ -107,11 +111,11 @@ export class EventList {
 			if (poi === undefined) {
 				throw new Error("one or more IGNs not in player database");
 			}
-			target.players.push({ name: poi.name, ign: sub.ign, team: sub.team, scores: [] });
+			target.players.push({ name: poi.name, ign: sub.ign, team: sub.team });
 		}
 		if (dropped !== undefined) {
 			target.players = target.players.filter(
-				(player: { name: string; ign: string; team: string; scores: number[] }) => player.ign !== dropped,
+				(player: { name: string; ign: string; team: string }) => player.ign !== dropped,
 			);
 			return `subbed in ${sub.ign} for ${dropped} on ${sub.team}`;
 		}
@@ -120,10 +124,9 @@ export class EventList {
 
 	public importScores(
 		abbrev: string,
-		games: Game[],
-		unmult: number[][],
-		mult: number[][],
-		playerScores: number[][],
+		games: {game: string, teamScores: {team: string, score: number}[], indivScores: {player: string, score: number}[]}[],
+		totals: {teamTotals: {team: string, score: number}[], indivTotals: {player: string, score: number}[]},
+		metric: {name: string, scores: {team: string, progression: number[]}[]},
 		dbTeams: string[],
 		dbResult: number[],
 	): string {
@@ -131,38 +134,34 @@ export class EventList {
 		if (target === undefined) {
 			throw new Error("event abbreviation not found");
 		}
-		if (
-			unmult.length !== target.teams.length ||
-			mult.length !== target.teams.length ||
-			playerScores.length !== target.players.length
-		) {
-			throw new Error("scores do not match number of teams/players");
-		}
 		if (dbTeams.length !== dbResult.length) {
 			throw new Error("DB teams and results are not equal in length");
 		}
-		target.games = games;
-		let i = 0;
-		for (const first of target.teams) {
-			first.unmult.push(...unmult[i]);
-			first.mult.push(...mult[i]);
-			i = i + 1;
+		for (const first of games) {
+			const teamScores = first.teamScores.map((score) => ({ team: score.team, score: score.score }));
+			const indivScores = first.indivScores.map((score) => ({ player: score.player, score: score.score }));
+			target.scores.teams.games.push({
+				game: first.game,
+				scores: teamScores.sort((a, b) => b.score - a.score),
+			});
+			target.scores.indiv.games.push({
+				game: first.game,
+				scores: indivScores.sort((a, b) => b.score - a.score),
+			});
 		}
-		i = 0;
-		for (const first of target.players) {
-			first.scores.push(...playerScores[i]);
-			i = i + 1;
-		}
+		target.scores.teams.totals = totals.teamTotals.sort((a, b) => b.score - a.score);
+		target.scores.indiv.totals = totals.indivTotals.sort((a, b) => b.score - a.score);
+		target.scores.teams.metric.name = metric.name;
+		target.scores.teams.metric.scores = metric.scores;
 		let j = 0;
 		for (const first of dbTeams) {
 			const players = target.players.filter(
-				(player: { name: string; ign: string; team: string; scores: number[] }) => player.team === first,
+				(player: { name: string; ign: string; team: string }) => player.team === first,
 			);
 			target.dodgebolt.push({ team: first, players: [], roundWins: dbResult[j] });
 			for (const player of players) {
 				target.dodgebolt[j].players.push({
 					name: player.name,
-					ign: player.ign,
 					hits: 0,
 					misses: 0,
 					dodges: 0,
@@ -174,19 +173,20 @@ export class EventList {
 		return "added scores and DB results to MCC " + abbrev;
 	}
 
-	public importDodgebolt(abbrev: string, stats: number[][]): string {
+	public importDodgebolt(abbrev: string, stats: {player: string, hits: number, misses: number, dodges: number, timesHit: number}[]): string {
 		const target = this.events.find((event: Event) => event.abbrev === abbrev);
 		if (target === undefined) {
 			throw new Error("event abbreviation not found");
 		}
-		let i = 0;
 		for (const first of target.dodgebolt) {
 			for (const player of first.players) {
-				player.hits = stats[i][0];
-				player.misses = stats[i][1];
-				player.dodges = stats[i][2];
-				player.timesHit = stats[i][3];
-				i = i + 1;
+				const poi = stats.find((s) => s.player === player.name);
+				if (poi !== undefined) {
+					player.hits = poi.hits;
+					player.misses = poi.misses;
+					player.dodges = poi.dodges;
+					player.timesHit = poi.timesHit;
+				}
 			}
 		}
 		return "added DB stats to MCC " + abbrev;
@@ -307,7 +307,7 @@ export class EventList {
 	public changeNameHelper(prev: string, curr: string): void {
 		for (const first of this.events) {
 			const target = first.players.find(
-				(player: { name: string; ign: string; team: string; scores: number[] }) => player.name === prev,
+				(player: { name: string; ign: string; team: string }) => player.name === prev,
 			);
 			if (target !== undefined) {
 				target.name = curr;
@@ -321,20 +321,6 @@ export class EventList {
 			}
 		}
 	}
-	/*
-	public async saveEvents(file: string): Promise<Result<void, string>> {
-		return await writeJsonFile(file, JSON.stringify(this.events, null, 2));
-	}
-
-	public async loadEvents(file: string): Promise<Result<number, string>> {
-		const result = await readJsonFile(file);
-		if (result.ok) {
-			this.events = result.value as Event[];
-			return { ok: true, value: this.events.length };
-		} else {
-			return { ok: false, error: result.error };
-		}
-	}*/
 }
 
 /**
@@ -350,21 +336,50 @@ export type Event = {
 	name: string;
 	abbrev: string;
 	date: Date;
-	games: Game[];
-	teams: {
-		name: string;
-		unmult: number[];
-		mult: number[];
-	}[];
 	players: {
 		name: string;
 		ign: string;
 		team: string;
-		scores: number[];
 	}[];
+	scores: {
+		teams: {
+			games: {
+				game: string;
+				scores: {
+					team: string;
+					score: number;
+				}[];
+			}[];
+			totals: {
+				team: string;
+				score: number;
+			}[];
+			metric: {
+				name: string;
+				scores: {
+					team: string;
+					progression: number[];
+				}[];
+			}
+		}
+		indiv: {
+			games: {
+				game: string;
+				scores: {
+					player: string;
+					score: number;
+				}[];
+			}[];
+			totals: {
+				player: string;
+				score: number;
+			}[];
+		}
+	}
 	dodgebolt: {
 		team: string;
-		players: { name: string; ign: string; hits: number; misses: number; dodges: number; timesHit: number }[];
+		players: { name: string; hits: number; misses: number; dodges: number; timesHit: number }[];
 		roundWins: number;
 	}[];
+	tags: string[];
 };
