@@ -193,12 +193,13 @@ export class EventList {
 	}
 
 	public getScores(abbrev: string): {
-		unmultipliedTeam: { name: string; score: number }[];
-		multipliedTeam: { name: string; score: number }[];
-		unmultipliedIndiv: { name: string; score: number }[];
-		carryPct: { name: string; carry: string }[];
-		gamesTeam: { game: Game; scores: { name: string; score: number }[] | undefined }[];
-		gamesIndiv: { game: Game; scores: { name: string; score: number }[] | undefined }[];
+		unmultipliedTeam: { team: string; score: number }[];
+		metricTeam: { team: string; score: number }[];
+		metric: string;
+		unmultipliedIndiv: { player: string; score: number }[];
+		carryPct: { player: string; carryPct: number }[];
+		gamesTeam: { game: string; scores: { team: string; score: number }[]}[];
+		gamesIndiv: { game: string; scores: { player: string; score: number }[]}[];
 	} {
 		const target = this.events.find((event: Event) => event.abbrev === abbrev);
 
@@ -206,101 +207,25 @@ export class EventList {
 			throw new Error("event abbreviation not found");
 		}
 
-		const unmultipliedTeams = [];
-		const multipliedTeams = [];
-		const gamesTeams: { game: Game; scores: { name: string; score: number }[] }[] = [];
-		const unmultipliedIndiv = [];
-		const carryPct = [];
-		const gamesIndiv: { game: Game; scores: { name: string; score: number }[] }[] = [];
-
-		for (const game of target.games) {
-			gamesTeams.push({ game: game, scores: [] });
-			gamesIndiv.push({ game: game, scores: [] });
-		}
-
-		for (const first of target.teams) {
-			let j = 0;
-			for (const game of target.games) {
-				gamesTeams
-					.find((object: { game: Game; scores: { name: string; score: number }[] }) => object.game === game)
-					?.scores.push({ name: first.name, score: first.unmult[j] });
-				j = j + 1;
-			}
-
-			unmultipliedTeams.push({
-				name: first.name,
-				score: first.unmult.reduce((sum: number, score: number) => sum + score, 0),
-			});
-			multipliedTeams.push({
-				name: first.name,
-				score: first.mult.reduce((sum: number, score: number) => sum + score, 0),
-			});
-		}
-
-		for (const first of target.players) {
-			let j = 0;
-			for (const game of target.games) {
-				gamesIndiv
-					.find((object: { game: Game; scores: { name: string; score: number }[] }) => object.game === game)
-					?.scores.push({ name: first.name, score: first.scores[j] });
-				j = j + 1;
-			}
-			const total = first.scores.reduce((sum: number, score: number) => sum + score, 0);
-			unmultipliedIndiv.push({ name: first.name, score: total });
-			const teamTotal = target.teams
-				.filter((team: { name: string; unmult: number[]; mult: number[] }) => team.name === first.team)[0]
-				.unmult.reduce((sum: number, score: number) => sum + score, 0);
-			carryPct.push({ name: first.name, carry: (100 * total) / teamTotal });
-		}
-
-		const sortedUnmultTeams = unmultipliedTeams.sort(
-			(a: { name: string; score: number }, b: { name: string; score: number }) => b.score - a.score,
-		);
-		const sortedMult = multipliedTeams.sort(
-			(a: { name: string; score: number }, b: { name: string; score: number }) => b.score - a.score,
-		);
-		const sortedGamesTeam = [];
-		const sortedUnmultIndiv = unmultipliedIndiv.sort(
-			(a: { name: string; score: number }, b: { name: string; score: number }) => b.score - a.score,
-		);
-		const sortedcarryPct = carryPct.sort(
-			(a: { name: string; carry: number }, b: { name: string; carry: number }) => b.carry - a.carry,
-		);
-		const sortedGamesIndiv = [];
-
-		let k = 0;
-		for (const game of target.games) {
-			const gameTeams = gamesTeams.find(
-				(object: { game: Game; scores: { name: string; score: number }[] }) => object.game === game,
-			);
-			const gameIndiv = gamesIndiv.find(
-				(object: { game: Game; scores: { name: string; score: number }[] }) => object.game === game,
-			);
-			sortedGamesTeam.push({
-				game: game,
-				scores: gameTeams?.scores.toSorted(
-					(a: { name: string; score: number }, b: { name: string; score: number }) => b.score - a.score,
-				),
-			});
-			sortedGamesIndiv.push({
-				game: game,
-				scores: gameIndiv?.scores.toSorted(
-					(a: { name: string; score: number }, b: { name: string; score: number }) => b.score - a.score,
-				),
-			});
-			k = k + 1;
-		}
+		const unmultipliedTeams = target.scores.teams.totals.map((team) => ({ team: team.team, score: team.score }));
+		const teamScores = target.scores.teams.metric.scores.map((team) => ({ team: team.team, score: team.progression.at(-1) ?? 0 }));
+		const metric = target.scores.teams.metric.name;
+		const gamesTeams = target.scores.teams.games.map((game) => ({ game: game.game, scores: game.scores }));
+		const unmultipliedIndiv = target.scores.indiv.totals.map((player) => ({ player: player.player, score: player.score }));
+		const carryPct = target.scores.indiv.totals.map((player) => {
+			const denominator = unmultipliedTeams.find((team) => team.team === target.players.find((p) => p.name === player.player)?.team)?.score;
+			return { player: player.player, carryPct: denominator ? player.score / denominator : 0 };
+		});
+		const gamesIndiv = target.scores.indiv.games.map((game) => ({ game: game.game, scores: game.scores }));
 
 		return {
-			unmultipliedTeam: sortedUnmultTeams,
-			multipliedTeam: sortedMult,
-			unmultipliedIndiv: sortedUnmultIndiv,
-			carryPct: sortedcarryPct.map((item: { name: string; carry: number }) => ({
-				name: item.name,
-				carry: item.carry.toFixed(2) + "%",
-			})),
-			gamesTeam: sortedGamesTeam,
-			gamesIndiv: sortedGamesIndiv,
+			unmultipliedTeam: unmultipliedTeams,
+			metricTeam: teamScores,
+			metric: metric,
+			unmultipliedIndiv: unmultipliedIndiv,
+			carryPct: carryPct,
+			gamesTeam: gamesTeams,
+			gamesIndiv: gamesIndiv,
 		};
 	}
 
